@@ -71,11 +71,7 @@ void settingsLoad(Settings& s) {
   }
   s.wordGap10 = p.getUChar("wgap", s.wordGap10);
   s.sendWpm = p.getUChar("swpm", s.sendWpm);
-  // "farn" was stored as one byte by 0.1.0, which cut values above 255.
-  if (p.isKey("farn16"))
-    s.farn = p.getUShort("farn16", s.farn);
-  else if (p.isKey("farn"))
-    s.farn = p.getUChar("farn", s.farn);
+  s.farn = p.getUShort("farn16", s.farn);
   s.paddleAbort = p.getBool("abort", s.paddleAbort);
   if (p.isKey("call")) copyStr(s.callsign, sizeof(s.callsign), p.getString("call"));
   for (int i = 0; i < MACRO_COUNT; i++) {
