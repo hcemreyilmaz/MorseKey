@@ -1,0 +1,90 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host unit tests
+        run: ./tools/run_host_tests.sh
+
+  firmware:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - name: Install PlatformIO and esptool
+        run: pip install platformio esptool
+      - name: Build
+        run: pio run
+      - name: Merge into one flashable image
+        run: |
+          BOOT_APP0=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_app0.bin | head -1)
+          python -m esptool --chip esp32c3 merge_bin -o morsekey-merged.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 4MB \
+            0x0 .pio/build/esp32c3/bootloader.bin \
+            0x8000 .pio/build/esp32c3/partitions.bin \
+            0xe000 "$BOOT_APP0" \
+            0x10000 .pio/build/esp32c3/firmware.bin
+          ls -l morsekey-merged.bin
+      - name: Assemble web flasher
+        run: |
+          VERSION=$(grep -oP '#define FW_VERSION "\K[^"]+' src/config.h)
+          mkdir -p _site
+          cp flasher/index.html _site/index.html
+          cp morsekey-merged.bin _site/morsekey-merged.bin
+          cat > _site/manifest.json <<JSON
+          {
+            "name": "MorseKey",
+            "version": "$VERSION",
+            "new_install_prompt_erase": true,
+            "builds": [
+              { "chipFamily": "ESP32-C3",
+                "parts": [ { "path": "morsekey-merged.bin", "offset": 0 } ] }
+            ]
+          }
+          JSON
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morsekey-firmware
+          path: morsekey-merged.bin
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: _site
+      - name: Attach to release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: morsekey-merged.bin
+
+  pages:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: firmware
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

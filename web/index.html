@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MorseKey</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#10141a;--card:#1a212b;--line:#2b3542;--fg:#e6edf3;--mut:#8b98a8;--acc:#f5a524;--ok:#3fb950;--bad:#f85149}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:18px;margin:0;flex:1}header h1 span{color:var(--acc)}
+.chip{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.chip.on{color:var(--ok);border-color:var(--ok)}
+nav{display:flex;gap:4px;padding:8px 10px;overflow-x:auto}
+nav button{flex:1;padding:9px 6px;border:0;border-radius:8px;background:var(--card);color:var(--mut);font:inherit;white-space:nowrap}
+nav button.on{background:var(--acc);color:#111;font-weight:600}
+main{padding:0 12px 24px;max-width:760px;margin:0 auto}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.card h2{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+label:first-of-type{border-top:0}
+label small{display:block;color:var(--mut);font-size:12px}
+input[type=text],input[type=password],input[type=number],select,textarea{background:#0e1319;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;min-width:0}
+input[type=range]{flex:1;max-width:55%}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+select,input[type=number]{max-width:50%}
+textarea{width:100%;resize:vertical}
+button.b{background:var(--acc);color:#111;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600}
+button.g{background:#2b3542;color:var(--fg);border:0;border-radius:8px;padding:9px 14px;font:inherit}
+button.r{background:var(--bad);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#rx{font:20px/1.5 ui-monospace,Menlo,Consolas,monospace;min-height:220px;max-height:50vh;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#0e1319;border:1px solid var(--line);border-radius:10px;padding:10px}
+.macros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.macros button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:6px;background:#0e1319;border-radius:3px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.tr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.tr div{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+.tr input{font-family:monospace;width:100%}
+.note{font-size:12px;color:var(--mut);margin:6px 0 0}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:8px 14px;border-radius:99px;opacity:0;transition:.2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>Morse<span>Key</span></h1>
+  <span class="chip" id="cBle">BLE</span>
+  <span class="chip" id="cWpm">-- WPM</span>
+  <button class="g" id="lang" style="padding:4px 9px">EN</button>
+</header>
+<nav id="tabs">
+  <button data-t="live" class="on" data-i="tLive"></button>
+  <button data-t="send" data-i="tSend"></button>
+  <button data-t="set" data-i="tSet"></button>
+  <button data-t="dev" data-i="tDev"></button>
+</nav>
+<main>
+
+<section id="live" class="on">
+  <div class="card">
+    <h2 data-i="decoded"></h2>
+    <div id="rx"></div>
+    <div class="row">
+      <button class="g" id="clr" data-i="clear"></button>
+      <button class="g" id="cpy" data-i="copy"></button>
+    </div>
+    <p class="note" data-i="liveNote"></p>
+  </div>
+</section>
+
+<section id="send">
+  <div class="card">
+    <h2 data-i="sendMsg"></h2>
+    <textarea id="txt" rows="3" placeholder="CQ CQ DE ..."></textarea>
+    <div class="row">
+      <button class="b" id="go" data-i="send"></button>
+      <button class="r" id="stop" data-i="stop"></button>
+      <input type="number" id="swpm" min="5" max="50" style="width:84px"><span class="note" style="align-self:center">WPM</span>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <p class="note" data-i="prosigns"></p>
+  </div>
+  <div class="card">
+    <h2 data-i="macros"></h2>
+    <div class="macros" id="macros"></div>
+  </div>
+</section>
+
+<section id="set">
+<form id="f" onsubmit="return false">
+  <div class="card"><h2 data-i="keyer"></h2>
+    <label><span data-i="mode"></span><select name="mode"><option value="0">Iambic A</option><option value="1">Iambic B</option><option value="2" data-i="straight"></option></select></label>
+    <label><span>WPM</span><input type="number" name="wpm" min="5" max="50"></label>
+    <label><span data-i="swap"></span><input type="checkbox" name="swap"></label>
+    <label><span><span data-i="wg"></span><small data-i="wgHelp"></small></span><input type="number" name="wordGap" min="30" max="100" step="1"></label>
+  </div>
+  <div class="card"><h2 data-i="sound"></h2>
+    <label><span data-i="sidetone"></span><input type="checkbox" name="sidetone"></label>
+    <label><span><span data-i="tone"></span> <b id="toneV"></b> Hz</span><input type="range" name="tone" min="200" max="1500" step="10"></label>
+    <label><span data-i="volume"></span><input type="range" name="volume" min="0" max="100"></label>
+    <div class="row"><button class="g" type="button" id="beep" data-i="beep"></button></div>
+  </div>
+  <div class="card"><h2 data-i="rig"></h2>
+    <label><span data-i="paddleRig"></span><input type="checkbox" name="paddleToRig"></label>
+    <label><span><span data-i="keyHigh"></span><small data-i="keyHighHelp"></small></span><input type="checkbox" name="keyActiveHigh"></label>
+    <label><span data-i="sendWpm"></span><input type="number" name="sendWpm" min="5" max="50"></label>
+    <label><span><span data-i="farn"></span><small data-i="farnHelp"></small></span><input type="number" name="farn" min="100" max="400" step="10"></label>
+    <label><span data-i="abort"></span><input type="checkbox" name="paddleAbort"></label>
+  </div>
+  <div class="card"><h2 data-i="kbd"></h2>
+    <label><span data-i="typePc"></span><input type="checkbox" name="typeToPc"></label>
+    <label><span><span data-i="layout"></span><small data-i="layoutHelp"></small></span><select name="layout"><option value="0">English (US)</option><option value="1">Türkçe Q</option><option value="2">Türkçe F</option></select></label>
+    <label><span data-i="case"></span><select name="caseMode"><option value="0">ABC</option><option value="1">abc</option></select></label>
+    <label><span><span data-i="turkish"></span><small data-i="turkishHelp"></small></span><input type="checkbox" name="turkish"></label>
+    <div class="tr" id="trbox"></div>
+    <p class="note" data-i="trNote"></p>
+    <div class="row"><button class="g" type="button" id="ktest" data-i="ktest"></button></div>
+    <p class="note" data-i="ktestNote"></p>
+  </div>
+  <div class="card"><h2 data-i="texts"></h2>
+    <label><span data-i="call"></span><input type="text" name="callsign" maxlength="15" style="text-transform:uppercase"></label>
+    <div id="mfields"></div>
+    <p class="note" data-i="macroNote"></p>
+  </div>
+  <div class="row"><button class="b" id="save" data-i="save"></button></div>
+</form>
+</section>
+
+<section id="dev">
+<form id="g" onsubmit="return false">
+  <div class="card"><h2 data-i="device"></h2>
+    <label><span data-i="bleName"></span><input type="text" name="bleName" maxlength="23"></label>
+    <label><span data-i="apName"></span><input type="text" name="apSsid" maxlength="32"></label>
+    <label><span><span data-i="apPass"></span><small data-i="apPassHelp"></small></span><input type="text" name="apPass" maxlength="32"></label>
+    <div class="row"><button class="b" id="saveDev" data-i="saveReboot"></button></div>
+  </div>
+  <div class="card"><h2 data-i="maint"></h2>
+    <div class="row">
+      <button class="g" type="button" id="unpair" data-i="unpair"></button>
+      <button class="g" type="button" id="reboot" data-i="reboot"></button>
+      <button class="r" type="button" id="factory" data-i="factory"></button>
+    </div>
+    <p class="note" id="fw"></p>
+    <p class="note" data-i="btnNote"></p>
+  </div>
+</form>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+const I={
+tr:{tLive:"Canlı",tSend:"Gönder",tSet:"Ayarlar",tDev:"Cihaz",decoded:"Çözülen metin",clear:"Temizle",copy:"Kopyala",
+liveNote:"Maniple ile yazdıkların burada görünür. Bağlı PC'ye de klavye olarak yazılır.",
+sendMsg:"Mors mesajı gönder",send:"Gönder",stop:"Durdur",prosigns:"Prosign için <AR> <SK> <BT> <KN> <AS> <SOS> <BK> kullan. {CALL} çağrı işaretinle değişir.",
+macros:"Hazır mesajlar",keyer:"Keyer",mode:"Mod",straight:"Düz tuş (straight)",swap:"Paddle'ları değiştir",wg:"Kelime boşluğu eşiği",wgHelp:"birim ×10 (50 = 5 birim)",
+sound:"Ses",sidetone:"Sidetone",tone:"Frekans",volume:"Ses seviyesi",beep:"Dene",
+rig:"Telsiz çıkışı ve mesajlar",paddleRig:"Paddle telsizi de tuşlasın",keyHigh:"Tuş basılı = pin HIGH",keyHighHelp:"Transistörlü bağlantıda açık bırak",
+sendWpm:"Mesaj hızı (WPM)",farn:"Harf/kelime boşluğu %",farnHelp:"100 = standart, öğrenme için artır",abort:"Paddle'a dokunmak mesajı durdursun",
+kbd:"PC klavyesi",typePc:"Çözülen metni PC'ye yaz (BLE)",layout:"PC klavye düzeni",layoutHelp:"PC'deki aktif düzenle aynı olmalı",case:"Harf boyu",
+turkish:"Türkçe harfler (Ç Ğ İ Ö Ş Ü)",turkishHelp:"Resmi standart yok; kodlar düzenlenebilir",
+trNote:"Boş bırakılan harf kullanılmaz. İ boşsa I olarak gönderilir.",ktest:"Klavye testi",
+ktestNote:"PC'de bir metin editörü aç ve düğmeye bas. Yanlış çıkan karakter varsa düzeni değiştir.",
+texts:"Metinler",call:"Çağrı işareti",macroNote:"Hazır mesajlar (Gönder sekmesinde görünür)",save:"Kaydet",
+device:"Cihaz adları",bleName:"Bluetooth adı",apName:"WiFi adı",apPass:"WiFi şifresi",apPassHelp:"en az 8 karakter",saveReboot:"Kaydet ve yeniden başlat",
+maint:"Bakım",unpair:"Eşleşmeleri sil",reboot:"Yeniden başlat",factory:"Fabrika ayarları",btnNote:"BOOT düğmesine 5 sn basarsan WiFi adı ve şifresi varsayılana döner.",
+saved:"Kaydedildi",sent:"Gönderiliyor",fail:"Hata",copied:"Kopyalandı",rebooting:"Yeniden başlıyor...",conf:"Emin misin?",bleOn:"BLE bağlı",bleOff:"BLE bekliyor"},
+en:{tLive:"Live",tSend:"Send",tSet:"Settings",tDev:"Device",decoded:"Decoded text",clear:"Clear",copy:"Copy",
+liveNote:"What you key on the paddle appears here and is typed to the paired PC.",
+sendMsg:"Send morse message",send:"Send",stop:"Stop",prosigns:"Use <AR> <SK> <BT> <KN> <AS> <SOS> <BK> for prosigns. {CALL} becomes your callsign.",
+macros:"Macros",keyer:"Keyer",mode:"Mode",straight:"Straight key",swap:"Swap paddles",wg:"Word gap threshold",wgHelp:"units x10 (50 = 5 units)",
+sound:"Sound",sidetone:"Sidetone",tone:"Frequency",volume:"Volume",beep:"Try",
+rig:"Radio output & messages",paddleRig:"Paddle also keys the radio",keyHigh:"Key down = pin HIGH",keyHighHelp:"Leave on with a transistor driver",
+sendWpm:"Message speed (WPM)",farn:"Letter/word spacing %",farnHelp:"100 = standard, raise for learning",abort:"Touching the paddle stops a message",
+kbd:"PC keyboard",typePc:"Type decoded text to the PC (BLE)",layout:"PC keyboard layout",layoutHelp:"Must match the layout active on the PC",case:"Letter case",
+turkish:"Turkish letters (Ç Ğ İ Ö Ş Ü)",turkishHelp:"No official standard; codes are editable",
+trNote:"A letter left empty is not used. An empty İ is sent as plain I.",ktest:"Keyboard test",
+ktestNote:"Open a text editor on the PC and press the button. If a character is wrong, change the layout.",
+texts:"Texts",call:"Callsign",macroNote:"Macros (shown on the Send tab)",save:"Save",
+device:"Device names",bleName:"Bluetooth name",apName:"WiFi name",apPass:"WiFi password",apPassHelp:"at least 8 characters",saveReboot:"Save & reboot",
+maint:"Maintenance",unpair:"Forget pairings",reboot:"Reboot",factory:"Factory reset",btnNote:"Hold the BOOT button for 5 s to reset the WiFi name and password.",
+saved:"Saved",sent:"Sending",fail:"Error",copied:"Copied",rebooting:"Rebooting...",conf:"Are you sure?",bleOn:"BLE connected",bleOff:"BLE waiting"}
+};
+let L=(localStorage.lang||((navigator.language||"tr").startsWith("tr")?"tr":"en"));
+const t=k=>(I[L][k]??k);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function i18n(){document.documentElement.lang=L;$$("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));$("#lang").textContent=L=="tr"?"EN":"TR"}
+function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),1800)}
+const api=(p,o)=>fetch(p,o).then(r=>r.json());
+const post=(p,d)=>api(p,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(d||{})});
+
+// tabs
+$("#tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;$$("#tabs button").forEach(x=>x.classList.toggle("on",x==b));$$("section").forEach(s=>s.classList.toggle("on",s.id==b.dataset.t))};
+$("#lang").onclick=()=>{L=L=="tr"?"en":"tr";localStorage.lang=L;i18n();buildMacros()};
+
+// live text
+let seq=0,rx="";
+const rxEl=$("#rx");
+function addText(s){for(const ch of s){if(ch=="\b")rx=rx.slice(0,-1);else rx+=ch}if(rx.length>6000)rx=rx.slice(-4000);const stick=rxEl.scrollTop+rxEl.clientHeight>=rxEl.scrollHeight-30;rxEl.textContent=rx;if(stick)rxEl.scrollTop=rxEl.scrollHeight}
+async function pollRx(){try{const r=await api("/api/rx?since="+seq);if(r.reset){rx=""}seq=r.seq;if(r.text)addText(r.text)}catch(e){}setTimeout(pollRx,250)}
+$("#clr").onclick=()=>{rx="";rxEl.textContent=""};
+$("#cpy").onclick=()=>{navigator.clipboard?.writeText(rx).then(()=>toast(t("copied")),()=>{})};
+
+// state
+async function pollState(){try{const s=await api("/api/state");const b=$("#cBle");b.classList.toggle("on",s.ble);b.textContent=s.ble?t("bleOn"):t("bleOff");$("#cWpm").textContent=s.wpm+" WPM";
+ $("#prog").style.width=s.playing&&s.total?Math.min(100,100*s.elapsed/s.total)+"%":"0";$("#fw").textContent="MorseKey v"+s.fw+" - "+s.ssid}catch(e){}setTimeout(pollState,700)}
+
+// settings
+let S={};
+const form=$("#f"),dev=$("#g");
+const TRN=["Ç","Ğ","İ","Ö","Ş","Ü"];
+function buildTr(){const b=$("#trbox");b.innerHTML="";TRN.forEach((c,i)=>{const d=document.createElement("div");d.innerHTML=c+'<input type="text" name="tr'+i+'" maxlength="8" pattern="[.\\-]*" placeholder=". -">';b.appendChild(d)})}
+function buildMfields(){const b=$("#mfields");b.innerHTML="";for(let i=0;i<8;i++){const d=document.createElement("label");d.innerHTML='<span>#'+(i+1)+'</span><input type="text" name="m'+i+'" maxlength="96" style="width:75%">';b.appendChild(d)}}
+function fill(f,o){[...f.elements].forEach(e=>{if(!e.name||!(e.name in o))return;if(e.type=="checkbox")e.checked=!!o[e.name];else e.value=o[e.name]})}
+function collect(f){const d={};[...f.elements].forEach(e=>{if(!e.name)return;d[e.name]=e.type=="checkbox"?(e.checked?"1":"0"):e.value});return d}
+function buildMacros(){const m=$("#macros");m.innerHTML="";for(let i=0;i<8;i++){const v=S["m"+i];if(!v)continue;const b=document.createElement("button");b.className="g";b.textContent=v;b.onclick=()=>{$("#txt").value=v;go()};m.appendChild(b)}}
+async function load(){S=await api("/api/settings");fill(form,S);fill(dev,S);$("#swpm").value=S.sendWpm;$("#toneV").textContent=S.tone;buildMacros()}
+form.elements.tone.oninput=e=>$("#toneV").textContent=e.target.value;
+$("#save").onclick=async()=>{const r=await post("/api/settings",collect(form));toast(r.ok?t("saved"):t("fail"));await load()};
+$("#saveDev").onclick=async()=>{await post("/api/settings",collect(dev));toast(t("rebooting"));await post("/api/reboot")};
+$("#beep").onclick=async()=>{await post("/api/settings",collect(form));await post("/api/send",{text:"EE"})};
+$("#ktest").onclick=async()=>{await post("/api/settings",collect(form));await post("/api/kbdtest")};
+$("#unpair").onclick=async()=>{if(confirm(t("conf"))){await post("/api/unpair");toast(t("saved"))}};
+$("#reboot").onclick=async()=>{toast(t("rebooting"));await post("/api/reboot")};
+$("#factory").onclick=async()=>{if(confirm(t("conf"))){toast(t("rebooting"));await post("/api/factory")}};
+
+// send
+async function go(){const text=$("#txt").value.trim();if(!text)return;const r=await post("/api/send",{text,wpm:$("#swpm").value});toast(r.ok?t("sent"):t("fail"))}
+$("#go").onclick=go;$("#stop").onclick=()=>post("/api/stop");
+
+buildTr();buildMfields();i18n();load().then(()=>{i18n();pollRx();pollState()});
+</script>
+</body>
+</html>

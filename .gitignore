@@ -1,0 +1,5 @@
+.pio/
+.vscode/
+src/web_index.h
+*.bin
+_site/

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MorseKey web flasher</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;background:#10141a;color:#e6edf3}
+h1 span{color:#f5a524} a{color:#f5a524} code{background:#1a212b;padding:1px 6px;border-radius:4px}
+.box{background:#1a212b;border:1px solid #2b3542;border-radius:12px;padding:16px;margin:18px 0}
+</style>
+</head>
+<body>
+<h1>Morse<span>Key</span> web flasher</h1>
+<p>ESP32-C3 paddle &rarr; Bluetooth keyboard &amp; morse sender. / ESP32-C3 paddle &rarr; Bluetooth klavye ve mors g&ouml;nderici.</p>
+<div class="box">
+  <esp-web-install-button manifest="manifest.json">
+    <button slot="activate">Connect &amp; install / Ba&#287;la ve y&uuml;kle</button>
+    <span slot="unsupported">Use Chrome or Edge on a computer. / Bilgisayarda Chrome veya Edge kullan.</span>
+  </esp-web-install-button>
+</div>
+<ol>
+  <li>Plug the ESP32-C3 into the computer with a USB cable. / ESP32-C3'&uuml; USB ile bilgisayara tak.</li>
+  <li>Press the button, pick the serial port, install. / D&uuml;&#287;meye bas, seri portu se&ccedil;, y&uuml;kle.</li>
+  <li>If no port shows up: hold BOOT, tap RESET, release BOOT, try again. / Port g&ouml;r&uuml;nm&uuml;yorsa: BOOT'a bas&#305;l&#305; tut, RESET'e bas, BOOT'u b&#305;rak.</li>
+  <li>Join the WiFi <code>MorseKey-XXXX</code> (password <code>morsekey1</code>) and open <code>http://192.168.4.1</code>.</li>
+</ol>
+<p><a href="https://github.com/">Source code &amp; docs</a></p>
+</body>
+</html>
