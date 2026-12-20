@@ -4,7 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MorseKey web flasher</title>
-<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<script>
+// ESP Web Tools surumu sabit (esptool-js 0.5.7). Bu surumde flasher stub'i
+// ESP32-C3'te cokebiliyor ("Guru Meditation... Illegal instruction") ise
+// ?v=10.3.0 veya ?v=9.4.3 gibi baska bir surum denenebilir.
+(function(){
+  var v=(new URLSearchParams(location.search).get('v')||'10.2.1').replace(/[^0-9.]/g,'');
+  var s=document.createElement('script');
+  s.type='module';
+  s.src='https://unpkg.com/esp-web-tools@'+v+'/dist/web/install-button.js?module';
+  document.head.appendChild(s);
+  window.__ewt=v;
+})();
+</script>
 <style>
 body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;background:#10141a;color:#e6edf3}
 h1 span{color:#f5a524} a{color:#f5a524} code{background:#1a212b;padding:1px 6px;border-radius:4px}
@@ -26,6 +38,11 @@ h1 span{color:#f5a524} a{color:#f5a524} code{background:#1a212b;padding:1px 6px;
   <li>If no port shows up: hold BOOT, tap RESET, release BOOT, try again. / Port g&ouml;r&uuml;nm&uuml;yorsa: BOOT'a bas&#305;l&#305; tut, RESET'e bas, BOOT'u b&#305;rak.</li>
   <li>Join the WiFi <code>MorseKey-XXXX</code> (password <code>morsekey1</code>) and open <code>http://192.168.4.1</code>.</li>
 </ol>
-<p><a href="https://github.com/">Source code &amp; docs</a></p>
+<p id="ver" style="opacity:.7;font-size:14px"></p>
+<script>
+document.getElementById('ver').innerHTML='ESP Web Tools '+window.__ewt+' &middot; try: '+
+ ['10.2.1','10.3.0','10.1.1','9.4.3'].map(function(x){return '<a href="?v='+x+'">'+x+'</a>';}).join(' | ');
+</script>
+<p><a href="https://github.com/hcemreyilmaz/MorseKey">Source code &amp; docs</a></p>
 </body>
 </html>
