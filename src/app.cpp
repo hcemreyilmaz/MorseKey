@@ -117,7 +117,10 @@ void typeTask(void*) {
   for (;;) {
     if (xQueueReceive(g_typeQ, &cp, portMAX_DELAY) != pdTRUE) continue;
     if (!ble::connected()) continue;
-    mk::KeyStroke ks = mk::mapChar((mk::Layout)settings.layout, cp, ble::capsLock());
+    xSemaphoreTake(g_mtx, portMAX_DELAY);
+    const mk::Layout layout = (mk::Layout)settings.layout;
+    xSemaphoreGive(g_mtx);
+    mk::KeyStroke ks = mk::mapChar(layout, cp, ble::capsLock());
     if (ks.usage) ble::tap(ks.usage, ks.mods);
   }
 }
@@ -159,9 +162,11 @@ void applySettings(const Settings& in) {
 }
 
 bool sendMessage(const String& textIn, int wpmOverride) {
-  String text = textIn;
+  xSemaphoreTake(g_mtx, portMAX_DELAY);
   String call = settings.callsign;
+  xSemaphoreGive(g_mtx);
   call.toUpperCase();
+  String text = textIn;
   text.replace("{CALL}", call);
   text.replace("{call}", call);
   xSemaphoreTake(g_mtx, portMAX_DELAY);
@@ -219,8 +224,11 @@ uint32_t textSince(uint32_t since, String& out, bool& reset) {
 }
 
 void typeTest() {
+  xSemaphoreTake(g_mtx, portMAX_DELAY);
+  const bool turkish = settings.turkish;
+  xSemaphoreGive(g_mtx);
   queueString("abcdefghijklmnopqrstuvwxyz 0123456789 .,?/-=+:;!&'()@$%");
-  if (settings.turkish) queueString(" \xC3\xA7\xC4\x9F\xC4\xB1\xC3\xB6\xC5\x9F\xC3\xBC");
+  if (turkish) queueString(" \xC3\xA7\xC4\x9F\xC4\xB1\xC3\xB6\xC5\x9F\xC3\xBC");
   queueString(" ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 }
 
