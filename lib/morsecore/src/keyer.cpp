@@ -4,22 +4,29 @@ namespace mk {
 
 Keyer::Keyer()
     : ditMs_(60),
+      armMs_(15),
       mode_(KeyMode::IambicB),
       swap_(false),
       phase_(Phase::Idle),
       down_(false),
       last_(DAH),
-      start_(0),
-      len_(0) {
-  armed_[0] = armed_[1] = true;
-  latchElem_[0] = latchElem_[1] = false;
-  latchGap_[0] = latchGap_[1] = false;
+      markEnd_(0),
+      spaceEnd_(0) {
+  for (int e = 0; e < 2; e++) {
+    mem_[e] = false;
+    armed_[e] = false;
+    closed_[e] = false;
+    openAt_[e] = 0;
+  }
 }
 
 void Keyer::configure(uint8_t wpm, KeyMode mode, bool swapPaddles) {
   if (wpm < 5) wpm = 5;
   if (wpm > 60) wpm = 60;
   ditMs_ = (uint16_t)(1200u / wpm);  // PARIS standard
+  // A quarter of a dit, but never below 8 ms: longer than any contact bounce
+  // the debounce lets through, shorter than a deliberate lift between presses.
+  armMs_ = ditMs_ / 4 > 8 ? ditMs_ / 4 : 8;
   mode_ = mode;
   swap_ = swapPaddles;
 }
@@ -27,93 +34,89 @@ void Keyer::configure(uint8_t wpm, KeyMode mode, bool swapPaddles) {
 void Keyer::reset() {
   phase_ = Phase::Idle;
   down_ = false;
-  armed_[0] = armed_[1] = true;
-  latchElem_[0] = latchElem_[1] = false;
-  latchGap_[0] = latchGap_[1] = false;
+  mem_[0] = mem_[1] = false;
+  armed_[0] = armed_[1] = false;
 }
 
-void Keyer::startElement(uint8_t e, uint32_t now, const bool live[2]) {
-  phase_ = Phase::Element;
+void Keyer::begin(uint8_t e, uint32_t at, const bool p[2]) {
+  phase_ = Phase::Mark;
   down_ = true;
   last_ = e;
-  start_ = now;
-  len_ = (e == DIT) ? ditMs_ : 3u * ditMs_;
-  rearm(live);
-  latchElem_[0] = latchElem_[1] = false;
-  latchGap_[0] = latchGap_[1] = false;
+  markEnd_ = at + (e == DIT ? ditMs_ : 3u * ditMs_);
+  spaceEnd_ = markEnd_ + ditMs_;
+  mem_[e] = false;  // this element is the one that was wanted
+  // A paddle that is down now is not a new press during this element.
+  armed_[DIT] = armed_[DIT] && !p[DIT];
+  armed_[DAH] = armed_[DAH] && !p[DAH];
+  armed_[e] = false;
 }
 
-// A paddle already held when an element or gap starts is not a new press.
-void Keyer::rearm(const bool live[2]) {
-  armed_[DIT] = !live[DIT];
-  armed_[DAH] = !live[DAH];
-}
-
-// Should paddle e be remembered now? Mode B: whenever it is down.
-// Mode A: only a new press, i.e. one that started after the element (or gap)
-// began; a paddle still held from before and then released adds nothing.
-bool Keyer::pressed(uint8_t e, const bool live[2]) {
-  if (!live[e]) {
-    armed_[e] = true;
-    return false;
+// Follows how long each paddle has been open, to tell a new press from a
+// paddle held over or a bounce.
+void Keyer::track(const bool p[2], uint32_t now) {
+  for (uint8_t e = 0; e < 2; e++) {
+    if (p[e]) {
+      closed_[e] = true;
+      continue;
+    }
+    if (closed_[e]) {
+      closed_[e] = false;
+      openAt_[e] = now;
+    }
+    if ((uint32_t)(now - openAt_[e]) >= armMs_) armed_[e] = true;
   }
-  return mode_ == KeyMode::IambicB || armed_[e];
 }
 
-bool Keyer::wants(uint8_t e, const bool live[2]) const {
-  return live[e] || latchElem_[e] || latchGap_[e];
+void Keyer::remember(const bool p[2]) {
+  for (uint8_t e = 0; e < 2; e++) {
+    if (!p[e]) continue;
+    if (armed_[e]) {
+      mem_[e] = true;  // a new press: always sent
+      armed_[e] = false;
+    } else if (mode_ == KeyMode::IambicB && e != last_) {
+      mem_[e] = true;  // mode B: a held opposite paddle (squeeze) counts too
+    }
+  }
 }
 
 void Keyer::tick(uint32_t now, bool dit, bool dah) {
-  const bool live[2] = {swap_ ? dah : dit, swap_ ? dit : dah};
+  const bool p[2] = {swap_ ? dah : dit, swap_ ? dit : dah};
 
   if (mode_ == KeyMode::Straight) {
     phase_ = Phase::Idle;
-    down_ = live[DIT] || live[DAH];
+    down_ = p[DIT] || p[DAH];
     return;
   }
 
-  switch (phase_) {
-    case Phase::Idle:
-      down_ = false;
-      if (live[DIT])
-        startElement(DIT, now, live);
-      else if (live[DAH])
-        startElement(DAH, now, live);
-      break;
+  if (phase_ == Phase::Idle) {
+    track(p, now);
+    if (p[DIT])
+      begin(DIT, now, p);  // dit wins a simultaneous press
+    else if (p[DAH])
+      begin(DAH, now, p);
+    return;
+  }
 
-    case Phase::Element:
-    {
-      // Remember a press of the opposite paddle made during the element.
-      const uint8_t opp = (last_ == DIT) ? DAH : DIT;
-      if (pressed(opp, live)) latchElem_[opp] = true;
-      if (!live[last_]) armed_[last_] = true;
-      if ((uint32_t)(now - start_) >= len_) {
-        down_ = false;
-        phase_ = Phase::Gap;
-        start_ = now;
-        len_ = ditMs_;  // inter-element gap = 1 unit
-        rearm(live);
-      }
-    }
-      break;
+  track(p, now);
+  remember(p);
 
-    case Phase::Gap: {
-      if (pressed(DIT, live)) latchGap_[DIT] = true;
-      if (pressed(DAH, live)) latchGap_[DAH] = true;
-      if ((uint32_t)(now - start_) >= len_) {
-        const uint8_t opp = (last_ == DIT) ? DAH : DIT;
-        if (wants(opp, live))
-          startElement(opp, now, live);
-        else if (wants(last_, live))
-          startElement(last_, now, live);
-        else {
-          phase_ = Phase::Idle;
-          latchElem_[0] = latchElem_[1] = false;
-          latchGap_[0] = latchGap_[1] = false;
-        }
-      }
-      break;
+  if (phase_ == Phase::Mark && (int32_t)(now - markEnd_) >= 0) {
+    phase_ = Phase::Space;
+    down_ = false;
+  }
+
+  if (phase_ == Phase::Space && (int32_t)(now - spaceEnd_) >= 0) {
+    // Keep the rhythm when this tick is a little late; after a long stall
+    // start from now rather than squeezing the next element.
+    const uint32_t at = (uint32_t)(now - spaceEnd_) <= ditMs_ / 2u ? spaceEnd_ : now;
+    const uint8_t opp = (last_ == DIT) ? DAH : DIT;
+    if (wants(opp, p)) {
+      begin(opp, at, p);
+    } else if (wants(last_, p)) {
+      begin(last_, at, p);
+    } else {
+      phase_ = Phase::Idle;
+      mem_[0] = mem_[1] = false;
     }
   }
 }

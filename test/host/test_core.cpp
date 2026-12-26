@@ -185,58 +185,115 @@ static void testKeyerStraight() {
   CHECK(!k.keyDown());
 }
 
-static void testKeyerIambic() {
-  // 20 WPM -> dit = 60 ms, dah = 180 ms.
-  // Single dit paddle held: repeating dits.
-  // dits start at 10, 130, 250, 370 (the paddle is released at 400)
-  CHECK_STR(keyerPattern(KeyMode::IambicB, 20, {{10, 400}}, {}, 800), "....");
-  // Single dah paddle held ~600 ms: 180 on + 60 off = 240 per dah -> 3 dahs.
-  CHECK_STR(keyerPattern(KeyMode::IambicB, 20, {}, {{10, 600}}, 1200), "---");
-  // Squeeze for 250 ms from the start: iambic alternates dit/dah starting with
-  // dit (simultaneous press): . - . ... mode B adds one more after release.
-  {
-    std::string b = keyerPattern(KeyMode::IambicB, 20, {{10, 250}}, {{10, 250}}, 1500);
-    // element ends: dit 10-70, gap to 130, dah 130-310, gap -> 370.
-    // At release (250) we are inside the dah; mode B then sends one more dit.
-    CHECK_STR(b, ".-.");
-    std::string a = keyerPattern(KeyMode::IambicA, 20, {{10, 250}}, {{10, 250}}, 1500);
-    CHECK_STR(a, ".-");  // mode A: no extra element after release
-  }
-  // Mode B: squeeze released during the FIRST element: still sends the opposite.
-  CHECK_STR(keyerPattern(KeyMode::IambicB, 20, {{10, 40}}, {{10, 40}}, 1500), ".-");
-  // Mode A: same squeeze released early -> only the first element.
-  CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{10, 40}}, {{10, 40}}, 1500), ".");
-  // Letter C (-.-.) with iambic: squeeze starting on dah needs dah first.
-  CHECK_STR(keyerPattern(KeyMode::IambicB, 20, {{40, 400}}, {{10, 400}}, 2000), "-.-.");
-  // Tap of the opposite paddle during an element is remembered (mode B).
-  // dit held, dah tapped during the first dit: dit, remembered dah, dit.
-  CHECK_STR(keyerPattern(KeyMode::IambicB, 20, {{10, 400}}, {{20, 30}}, 1500), ".-.");
-  // Mode A paddle memory: dah held, dit tapped briefly during the first dah.
-  // dah 10-190, gap, remembered dit 250-310, gap, then dahs while dah is held.
-  CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{40, 60}}, {{10, 1000}}, 1500), "-.---");
-  // Same tap in mode B behaves the same way.
-  CHECK_STR(keyerPattern(KeyMode::IambicB, 20, {{40, 60}}, {{10, 1000}}, 1500), "-.---");
-  // Mode A: tap of the opposite paddle without a squeeze is remembered too.
-  // dah 10-100 only, dit tapped 120-140 while the dah is still being sent.
-  CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{120, 140}}, {{10, 100}}, 1500), "-.");
-  // Mode A: letter N - dah pressed, dit tapped, then both released before the
-  // dah ends. The tap was a new press, so the dit is still sent.
-  CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{40, 60}}, {{10, 100}}, 1500), "-.");
-  // Mode A: dit held from the previous dit into the next dah and released
-  // there (letter Q) adds no extra dit. 23 WPM: unit 52.
-  CHECK_STR(keyerPattern(KeyMode::IambicA, 23, {{300, 530}}, {{0, 600}}, 1500), "--.-");
-  // Mode A: a dit held through the end of a dit and released in the gap is
-  // not a new press, so no extra dit.
-  CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{10, 100}}, {}, 800), ".");
-  // Element timing is exact.
-  std::string marks;
-  keyerPattern(KeyMode::IambicB, 20, {{10, 260}}, {}, 800, &marks);
-  CHECK_STR(marks, "60 60 60 ");
-  // WPM change.
-  CHECK_STR(keyerPattern(KeyMode::IambicB, 10, {{10, 500}}, {}, 1500), "...");
-  // Swap paddles.
+// Runs the keyer like keyerPattern but returns each mark as (start, end) and
+// can skip ticks: every `every` ms the task "stalls" for `stall` ms (no tick),
+// as when WiFi / BLE hold the CPU.
+struct Mark {
+  uint32_t a, b;
+};
+static std::vector<Mark> keyerMarks(KeyMode mode, int wpm, std::vector<Span> dit,
+                                    std::vector<Span> dah, uint32_t endMs,
+                                    uint32_t every = 0, uint32_t stall = 0) {
   Keyer k;
-  k.configure(20, KeyMode::IambicB, true);
+  k.configure((uint8_t)wpm, mode, false);
+  auto held = [](const std::vector<Span>& v, uint32_t t) {
+    for (auto& s : v)
+      if (t >= s.a && t < s.b) return true;
+    return false;
+  };
+  std::vector<Mark> out;
+  bool prev = false;
+  for (uint32_t t = 0; t < endMs; t++) {
+    if (every && t % every == 0) t += stall;  // missed ticks
+    k.tick(t, held(dit, t), held(dah, t));
+    if (k.keyDown() && !prev) out.push_back({t, 0});
+    if (!k.keyDown() && prev) out.back().b = t;
+    prev = k.keyDown();
+  }
+  return out;
+}
+
+static void testKeyerIambic() {
+  const KeyMode A = KeyMode::IambicA, B = KeyMode::IambicB;
+  // 20 WPM -> dit 60 ms, dah 180 ms, space 60 ms; a new press needs 15 ms open.
+
+  // ---- one paddle --------------------------------------------------------
+  // Held: repeats. dits start at 10, 130, 250, 370 (released at 400).
+  CHECK_STR(keyerPattern(B, 20, {{10, 400}}, {}, 800), "....");
+  CHECK_STR(keyerPattern(A, 20, {{10, 400}}, {}, 800), "....");
+  // dah held ~600 ms: 180 on + 60 off = 240 per dah -> 3 dahs.
+  CHECK_STR(keyerPattern(B, 20, {}, {{10, 600}}, 1200), "---");
+  // A short tap gives one dit.
+  CHECK_STR(keyerPattern(A, 20, {{10, 40}}, {}, 800), ".");
+  // A dit held a little longer than the dit and released in the space
+  // (normal for a human hand) is still ONE dit, in both modes.
+  CHECK_STR(keyerPattern(A, 20, {{10, 100}}, {}, 800), ".");
+  CHECK_STR(keyerPattern(B, 20, {{10, 100}}, {}, 800), ".");
+  // Still held when the space ends (130): repeats.
+  CHECK_STR(keyerPattern(B, 20, {{10, 125}}, {}, 800), ".");
+  CHECK_STR(keyerPattern(B, 20, {{10, 135}}, {}, 800), "..");
+  // Deliberate second press during the space: two dits.
+  CHECK_STR(keyerPattern(A, 20, {{10, 75}, {100, 110}}, {}, 800), "..");
+  // A contact bounce after the release (closed 83-85) is not a press.
+  CHECK_STR(keyerPattern(A, 20, {{10, 80}, {83, 85}}, {}, 800), ".");
+  CHECK_STR(keyerPattern(B, 20, {{10, 80}, {83, 85}}, {}, 800), ".");
+
+  // ---- paddle memory: a new press is always sent ---------------------------
+  // dah held, dit tapped during the first dah: dah, dit, then dahs.
+  CHECK_STR(keyerPattern(A, 20, {{40, 60}}, {{10, 1000}}, 1500), "-.---");
+  CHECK_STR(keyerPattern(B, 20, {{40, 60}}, {{10, 1000}}, 1500), "-.---");
+  // Letter N: dah, dit tapped, both released before the dah ends.
+  CHECK_STR(keyerPattern(A, 20, {{40, 60}}, {{10, 100}}, 1500), "-.");
+  CHECK_STR(keyerPattern(B, 20, {{40, 60}}, {{10, 100}}, 1500), "-.");
+  // Dit tapped after the dah paddle was released, while the dah still sounds.
+  CHECK_STR(keyerPattern(A, 20, {{120, 140}}, {{10, 100}}, 1500), "-.");
+  // dit held, dah tapped during the first dit: dit, dah, dit.
+  CHECK_STR(keyerPattern(B, 20, {{10, 400}}, {{30, 40}}, 1500), ".-.");
+  CHECK_STR(keyerPattern(A, 20, {{10, 400}}, {{30, 40}}, 1500), ".-.");
+
+  // ---- squeeze: the only difference between A and B -------------------------
+  // Both pressed together and held 240 ms: dit 10-70, dah 130-310; released
+  // during the dah. B sends one more (opposite) element, A stops.
+  CHECK_STR(keyerPattern(B, 20, {{10, 250}}, {{10, 250}}, 1500), ".-.");
+  CHECK_STR(keyerPattern(A, 20, {{10, 250}}, {{10, 250}}, 1500), ".-");
+  // Squeeze released during the first element.
+  CHECK_STR(keyerPattern(B, 20, {{10, 40}}, {{10, 40}}, 1500), ".-");
+  CHECK_STR(keyerPattern(A, 20, {{10, 40}}, {{10, 40}}, 1500), ".");
+  // Letter C by squeeze, starting on dah. Mode B: release during the second
+  // dah. Mode A: release during the second dit.
+  CHECK_STR(keyerPattern(B, 20, {{40, 400}}, {{10, 400}}, 2000), "-.-.");
+  CHECK_STR(keyerPattern(A, 20, {{40, 640}}, {{10, 640}}, 2000), "-.-.");
+  // The same releases in the other mode give the other letters.
+  CHECK_STR(keyerPattern(A, 20, {{40, 400}}, {{10, 400}}, 2000), "-.-");    // K
+  CHECK_STR(keyerPattern(B, 20, {{40, 640}}, {{10, 640}}, 2000), "-.-.-");  // C + extra
+  // Letter Q at 23 WPM (unit 52): dah held, dit pressed during the second dah
+  // and released just after the last dah began. A: Q. B: the dit was still
+  // down during that dah, so B adds a dit (release earlier in mode B).
+  CHECK_STR(keyerPattern(A, 23, {{300, 530}}, {{0, 600}}, 1500), "--.-");
+  CHECK_STR(keyerPattern(B, 23, {{300, 530}}, {{0, 600}}, 1500), "--.-.");
+  CHECK_STR(keyerPattern(B, 23, {{300, 500}}, {{0, 600}}, 1500), "--.-");
+
+  // ---- timing ---------------------------------------------------------------
+  std::string marks;
+  keyerPattern(B, 20, {{10, 260}}, {}, 800, &marks);
+  CHECK_STR(marks, "60 60 60 ");
+  CHECK_STR(keyerPattern(B, 10, {{10, 500}}, {}, 1500), "...");
+  // Missed ticks (4 ms stall every 37 ms) must not make the rhythm drift:
+  // every dit still starts within the stall of its ideal time 10 + 120 n.
+  {
+    auto m = keyerMarks(A, 20, {{10, 2000}}, {}, 2100, 37, 4);
+    CHECK(m.size() == 17);
+    bool onGrid = true;
+    for (size_t i = 0; i < m.size(); i++) {
+      uint32_t ideal = 10 + 120 * (uint32_t)i;
+      if (m[i].a < ideal || m[i].a > ideal + 4) onGrid = false;
+    }
+    CHECK(onGrid);
+  }
+
+  // ---- swap paddles -----------------------------------------------------------
+  Keyer k;
+  k.configure(20, B, true);
   k.tick(0, false, true);  // physical dah pressed -> acts as dit
   k.tick(1, false, true);
   CHECK(k.keyDown());

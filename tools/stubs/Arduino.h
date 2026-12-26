@@ -12,6 +12,7 @@
 #define INPUT_PULLUP 2
 #define OUTPUT 1
 #define pdMS_TO_TICKS(x) (x)
+#define configMAX_PRIORITIES 25
 #define portMAX_DELAY 0xFFFFFFFF
 #define pdTRUE 1
 #define ESP_ARDUINO_VERSION_MAJOR 2
