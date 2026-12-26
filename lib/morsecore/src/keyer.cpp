@@ -11,8 +11,7 @@ Keyer::Keyer()
       down_(false),
       last_(DAH),
       markEnd_(0),
-      spaceEnd_(0),
-      squeezed_(false) {
+      spaceEnd_(0) {
   for (int e = 0; e < 2; e++) {
     mem_[e] = false;
     armed_[e] = false;
@@ -37,7 +36,6 @@ void Keyer::reset() {
   down_ = false;
   mem_[0] = mem_[1] = false;
   armed_[0] = armed_[1] = false;
-  squeezed_ = false;
 }
 
 void Keyer::begin(uint8_t e, uint32_t at, const bool p[2]) {
@@ -47,7 +45,6 @@ void Keyer::begin(uint8_t e, uint32_t at, const bool p[2]) {
   markEnd_ = at + (e == DIT ? ditMs_ : 3u * ditMs_);
   spaceEnd_ = markEnd_ + ditMs_;
   mem_[e] = false;  // this element is the one that was wanted
-  squeezed_ = false;
   // A paddle that is down now is not a new press during this element.
   armed_[DIT] = armed_[DIT] && !p[DIT];
   armed_[DAH] = armed_[DAH] && !p[DAH];
@@ -76,11 +73,12 @@ void Keyer::remember(const bool p[2]) {
     if (armed_[e]) {
       mem_[e] = true;  // a new press: always sent
       armed_[e] = false;
-    } else if (e != last_) {
-      mem_[e] = true;  // the opposite paddle counts whenever it is down
+    } else if (e != last_ && (mode_ == KeyMode::IambicB || phase_ == Phase::Space)) {
+      // A held opposite paddle (squeeze) counts too: in mode B at any time,
+      // in mode A only once the mark is over (still down when it ended).
+      mem_[e] = true;
     }
   }
-  if (p[DIT] && p[DAH]) squeezed_ = true;
 }
 
 void Keyer::tick(uint32_t now, bool dit, bool dah) {
@@ -114,21 +112,14 @@ void Keyer::tick(uint32_t now, bool dit, bool dah) {
     // start from now rather than squeezing the next element.
     const uint32_t at = (uint32_t)(now - spaceEnd_) <= ditMs_ / 2u ? spaceEnd_ : now;
     const uint8_t opp = (last_ == DIT) ? DAH : DIT;
-    // Mode B: a squeeze during this element that has now been released adds
-    // one more element after the next one.
-    const bool extra = mode_ == KeyMode::IambicB && squeezed_ && !p[DIT] && !p[DAH];
-    uint8_t next;
     if (wants(opp, p)) {
-      next = opp;
+      begin(opp, at, p);
     } else if (wants(last_, p)) {
-      next = last_;
+      begin(last_, at, p);
     } else {
       phase_ = Phase::Idle;
       mem_[0] = mem_[1] = false;
-      return;
     }
-    begin(next, at, p);
-    if (extra) mem_[next == DIT ? DAH : DIT] = true;
   }
 }
 

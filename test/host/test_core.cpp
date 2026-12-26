@@ -238,49 +238,48 @@ static void testKeyerIambic() {
   CHECK_STR(keyerPattern(A, 20, {{10, 80}, {83, 85}}, {}, 800), ".");
   CHECK_STR(keyerPattern(B, 20, {{10, 80}, {83, 85}}, {}, 800), ".");
 
-  // ---- paddle memory: a press during the element is sent ---------------------
-  // dah held, dit tapped during the first dah: dah, dit, then dahs. The dah
-  // paddle is still down when the dah ends, so B adds nothing.
+  // ---- paddle memory: a new press is always sent ---------------------------
+  // dah held, dit tapped during the first dah: dah, dit, then dahs.
   CHECK_STR(keyerPattern(A, 20, {{40, 60}}, {{10, 1000}}, 1500), "-.---");
   CHECK_STR(keyerPattern(B, 20, {{40, 60}}, {{10, 1000}}, 1500), "-.---");
+  // Letter N: dah, dit tapped, both released before the dah ends.
+  CHECK_STR(keyerPattern(A, 20, {{40, 60}}, {{10, 100}}, 1500), "-.");
+  CHECK_STR(keyerPattern(B, 20, {{40, 60}}, {{10, 100}}, 1500), "-.");
   // Dit tapped after the dah paddle was released, while the dah still sounds.
   CHECK_STR(keyerPattern(A, 20, {{120, 140}}, {{10, 100}}, 1500), "-.");
-  CHECK_STR(keyerPattern(B, 20, {{120, 140}}, {{10, 100}}, 1500), "-.");
   // dit held, dah tapped during the first dit: dit, dah, dit.
-  CHECK_STR(keyerPattern(A, 20, {{10, 400}}, {{30, 40}}, 1500), ".-.");
   CHECK_STR(keyerPattern(B, 20, {{10, 400}}, {{30, 40}}, 1500), ".-.");
-  // Letter N: dah, dit tapped while the dah is held, both released before the
-  // dah ends. A: N. B: that was a squeeze released, so one more: K.
-  CHECK_STR(keyerPattern(A, 20, {{40, 60}}, {{10, 100}}, 1500), "-.");
-  CHECK_STR(keyerPattern(B, 20, {{40, 60}}, {{10, 100}}, 1500), "-.-");
+  CHECK_STR(keyerPattern(A, 20, {{10, 400}}, {{30, 40}}, 1500), ".-.");
 
-  // ---- squeeze ------------------------------------------------------------------
-  // Both pressed together and held 240 ms: dit 10-70, dah 130-310, released
-  // during the dah. A: the dit paddle was down during the dah, so a dit
-  // follows. B: one more after that.
-  CHECK_STR(keyerPattern(A, 20, {{10, 250}}, {{10, 250}}, 1500), ".-.");
-  CHECK_STR(keyerPattern(B, 20, {{10, 250}}, {{10, 250}}, 1500), ".-.-");
+  // ---- squeeze: the only difference between A and B -------------------------
+  // Both pressed together and held 240 ms: dit 10-70, dah 130-310; released
+  // during the dah. B sends one more (opposite) element, A stops.
+  CHECK_STR(keyerPattern(B, 20, {{10, 250}}, {{10, 250}}, 1500), ".-.");
+  CHECK_STR(keyerPattern(A, 20, {{10, 250}}, {{10, 250}}, 1500), ".-");
   // Squeeze released during the first element.
-  CHECK_STR(keyerPattern(A, 20, {{10, 40}}, {{10, 40}}, 1500), ".-");
-  CHECK_STR(keyerPattern(B, 20, {{10, 40}}, {{10, 40}}, 1500), ".-.");
-  // Letter C by squeeze, starting on dah. 20 WPM: dah 10-190, dit 250-310,
-  // dah 370-550, dit 610-670; each element's space is 60 ms.
-  // A: release anywhere in the third element or its space -> C.
-  CHECK_STR(keyerPattern(A, 20, {{40, 400}}, {{10, 400}}, 2000), "-.-.");
+  CHECK_STR(keyerPattern(B, 20, {{10, 40}}, {{10, 40}}, 1500), ".-");
+  CHECK_STR(keyerPattern(A, 20, {{10, 40}}, {{10, 40}}, 1500), ".");
+  // Letter C by squeeze, starting on dah. Mode B: release during the second
+  // dah. Mode A: release during the second dit.
+  CHECK_STR(keyerPattern(B, 20, {{40, 400}}, {{10, 400}}, 2000), "-.-.");
+  CHECK_STR(keyerPattern(A, 20, {{40, 640}}, {{10, 640}}, 2000), "-.-.");
+  // Mode A, released just after the third element (dah 370-550) ended, in the
+  // space: the dit paddle was still down when the dah ended, so C.
   CHECK_STR(keyerPattern(A, 20, {{40, 570}}, {{10, 570}}, 2000), "-.-.");
-  // B: the same release gives C plus one: release one element earlier for C.
-  CHECK_STR(keyerPattern(B, 20, {{40, 400}}, {{10, 400}}, 2000), "-.-.-");
-  CHECK_STR(keyerPattern(B, 20, {{40, 300}}, {{10, 300}}, 2000), "-.-.");
   // 23 WPM (unit 52): dah 0-156, dit 208-260, dah 312-468, space to 520.
-  // Released while the third element sounds or just after (hand reaction).
-  CHECK_STR(keyerPattern(A, 23, {{30, 440}}, {{0, 440}}, 2000), "-.-.");
+  // Released ~180 ms after hearing the third element start, in the space: C.
   CHECK_STR(keyerPattern(A, 23, {{30, 492}}, {{0, 492}}, 2000), "-.-.");
-  // Letter Q at 23 WPM: dah held, dit pressed during the second dah. If the
-  // dit is released before the last dah begins (520): Q. Still down when it
-  // began: that counts as a press, so a dit follows.
-  CHECK_STR(keyerPattern(A, 23, {{300, 500}}, {{0, 600}}, 1500), "--.-");
+  // Released while the third element still sounds: K (that is mode A).
+  CHECK_STR(keyerPattern(A, 23, {{30, 440}}, {{0, 440}}, 2000), "-.-");
+  // The same releases in the other mode give the other letters.
+  CHECK_STR(keyerPattern(A, 20, {{40, 400}}, {{10, 400}}, 2000), "-.-");    // K
+  CHECK_STR(keyerPattern(B, 20, {{40, 640}}, {{10, 640}}, 2000), "-.-.-");  // C + extra
+  // Letter Q at 23 WPM (unit 52): dah held, dit pressed during the second dah
+  // and released just after the last dah began. A: Q. B: the dit was still
+  // down during that dah, so B adds a dit (release earlier in mode B).
+  CHECK_STR(keyerPattern(A, 23, {{300, 530}}, {{0, 600}}, 1500), "--.-");
+  CHECK_STR(keyerPattern(B, 23, {{300, 530}}, {{0, 600}}, 1500), "--.-.");
   CHECK_STR(keyerPattern(B, 23, {{300, 500}}, {{0, 600}}, 1500), "--.-");
-  CHECK_STR(keyerPattern(A, 23, {{300, 530}}, {{0, 600}}, 1500), "--.-.");
 
   // ---- timing ---------------------------------------------------------------
   std::string marks;
