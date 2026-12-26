@@ -102,6 +102,7 @@ button.r{background:var(--bad);color:#fff;border:0;border-radius:8px;padding:9px
     <label><span data-i="sidetone"></span><input type="checkbox" name="sidetone"></label>
     <label><span><span data-i="tone"></span> <b id="toneV"></b> Hz</span><input type="range" name="tone" min="200" max="1500" step="10"></label>
     <label><span data-i="volume"></span><input type="range" name="volume" min="0" max="100"></label>
+    <label><span><span data-i="bridge"></span><small data-i="bridgeHelp"></small></span><input type="checkbox" name="audioBridge"></label>
     <div class="row"><button class="g" type="button" id="beep" data-i="beep"></button></div>
   </div>
   <div class="card"><h2 data-i="rig"></h2>
@@ -159,7 +160,7 @@ tr:{tLive:"Canlı",tSend:"Gönder",tSet:"Ayarlar",tDev:"Cihaz",decoded:"Çözül
 liveNote:"Maniple ile yazdıkların burada görünür. Bağlı PC'ye de klavye olarak yazılır.",
 sendMsg:"Mors mesajı gönder",send:"Gönder",stop:"Durdur",prosigns:"Prosign için <AR> <SK> <BT> <KN> <AS> <SOS> <BK> kullan. {CALL} çağrı işaretinle değişir.",
 macros:"Hazır mesajlar",keyer:"Keyer",mode:"Mod",straight:"Düz tuş (straight)",swap:"Paddle'ları değiştir",wg:"Kelime boşluğu eşiği",wgHelp:"birim ×10 (50 = 5 birim)",
-sound:"Ses",sidetone:"Sidetone",tone:"Frekans",volume:"Ses seviyesi",beep:"Dene",
+sound:"Ses",sidetone:"Sidetone",tone:"Frekans",volume:"Ses seviyesi",beep:"Dene",bridge:"Piezo köprü sürüş",bridgeHelp:"Piezo GPIO7 ile GPIO10 arasında; ~2 kat daha yüksek ses. Kulaklık çıkışında kapalı tut.",
 rig:"Telsiz çıkışı ve mesajlar",paddleRig:"Paddle telsizi de tuşlasın",keyHigh:"Tuş basılı = pin HIGH",keyHighHelp:"Transistörlü bağlantıda açık bırak",
 sendWpm:"Mesaj hızı (WPM)",farn:"Harf/kelime boşluğu %",farnHelp:"100 = standart, öğrenme için artır",abort:"Paddle'a dokunmak mesajı durdursun",
 kbd:"PC klavyesi",typePc:"Çözülen metni PC'ye yaz (BLE)",layout:"PC klavye düzeni",layoutHelp:"PC'deki aktif düzenle aynı olmalı",case:"Harf boyu",
@@ -174,7 +175,7 @@ en:{tLive:"Live",tSend:"Send",tSet:"Settings",tDev:"Device",decoded:"Decoded tex
 liveNote:"What you key on the paddle appears here and is typed to the paired PC.",
 sendMsg:"Send morse message",send:"Send",stop:"Stop",prosigns:"Use <AR> <SK> <BT> <KN> <AS> <SOS> <BK> for prosigns. {CALL} becomes your callsign.",
 macros:"Macros",keyer:"Keyer",mode:"Mode",straight:"Straight key",swap:"Swap paddles",wg:"Word gap threshold",wgHelp:"units x10 (50 = 5 units)",
-sound:"Sound",sidetone:"Sidetone",tone:"Frequency",volume:"Volume",beep:"Try",
+sound:"Sound",sidetone:"Sidetone",tone:"Frequency",volume:"Volume",beep:"Try",bridge:"Piezo bridge drive",bridgeHelp:"Piezo between GPIO7 and GPIO10; about twice as loud. Keep off for the headphone output.",
 rig:"Radio output & messages",paddleRig:"Paddle also keys the radio",keyHigh:"Key down = pin HIGH",keyHighHelp:"Leave on with a transistor driver",
 sendWpm:"Message speed (WPM)",farn:"Letter/word spacing %",farnHelp:"100 = standard, raise for learning",abort:"Touching the paddle stops a message",
 kbd:"PC keyboard",typePc:"Type decoded text to the PC (BLE)",layout:"PC keyboard layout",layoutHelp:"Must match the layout active on the PC",case:"Letter case",

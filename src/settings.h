@@ -13,6 +13,7 @@ struct Settings {
   uint16_t tone;        // sidetone Hz, 200..1500
   uint8_t volume;       // 0..100
   bool sidetone;
+  bool audioBridge;     // drive a piezo between GPIO7 and GPIO10 in anti-phase
   // radio key output
   bool paddleToRig;     // also key the radio from the paddle (not only messages)
   bool keyActiveHigh;   // output level that means "key down"
