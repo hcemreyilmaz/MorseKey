@@ -15,7 +15,7 @@
 
 // ---- Firmware ---------------------------------------------------------------
 #define FW_NAME "MorseKey"
-#define FW_VERSION "0.1.0"
+#define FW_VERSION "0.1.1"
 
 #define AP_DEFAULT_PASS "morsekey1"
 #define BLE_DEFAULT_NAME "MorseKey"

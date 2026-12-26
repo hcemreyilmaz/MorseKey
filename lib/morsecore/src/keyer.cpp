@@ -10,7 +10,8 @@ Keyer::Keyer()
       down_(false),
       last_(DAH),
       start_(0),
-      len_(0) {
+      len_(0),
+      squeezed_(false) {
   latchElem_[0] = latchElem_[1] = false;
   latchGap_[0] = latchGap_[1] = false;
 }
@@ -26,6 +27,7 @@ void Keyer::configure(uint8_t wpm, KeyMode mode, bool swapPaddles) {
 void Keyer::reset() {
   phase_ = Phase::Idle;
   down_ = false;
+  squeezed_ = false;
   latchElem_[0] = latchElem_[1] = false;
   latchGap_[0] = latchGap_[1] = false;
 }
@@ -36,14 +38,22 @@ void Keyer::startElement(uint8_t e, uint32_t now) {
   last_ = e;
   start_ = now;
   len_ = (e == DIT) ? ditMs_ : 3u * ditMs_;
+  squeezed_ = false;
   latchElem_[0] = latchElem_[1] = false;
   latchGap_[0] = latchGap_[1] = false;
 }
 
 bool Keyer::wants(uint8_t e, const bool live[2]) const {
-  if (live[e]) return true;
-  if (mode_ == KeyMode::IambicB) return latchElem_[e] || latchGap_[e];
-  return false;
+  return live[e] || latchElem_[e] || latchGap_[e];
+}
+
+// Mode A: a squeeze that is fully released cancels the remembered element.
+void Keyer::trackSqueeze(const bool live[2]) {
+  if (live[DIT] && live[DAH]) squeezed_ = true;
+  if (mode_ == KeyMode::IambicA && squeezed_ && !live[DIT] && !live[DAH]) {
+    latchElem_[0] = latchElem_[1] = false;
+    latchGap_[0] = latchGap_[1] = false;
+  }
 }
 
 void Keyer::tick(uint32_t now, bool dit, bool dah) {
@@ -65,6 +75,7 @@ void Keyer::tick(uint32_t now, bool dit, bool dah) {
       break;
 
     case Phase::Element:
+      trackSqueeze(live);
       // Remember a press of the opposite paddle made during the element.
       if (last_ == DIT && live[DAH]) latchElem_[DAH] = true;
       if (last_ == DAH && live[DIT]) latchElem_[DIT] = true;
@@ -79,6 +90,7 @@ void Keyer::tick(uint32_t now, bool dit, bool dah) {
     case Phase::Gap: {
       if (live[DIT]) latchGap_[DIT] = true;
       if (live[DAH]) latchGap_[DAH] = true;
+      trackSqueeze(live);
       if ((uint32_t)(now - start_) >= len_) {
         const uint8_t opp = (last_ == DIT) ? DAH : DIT;
         if (wants(opp, live))

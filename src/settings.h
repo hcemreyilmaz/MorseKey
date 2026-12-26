@@ -25,7 +25,7 @@ struct Settings {
   uint8_t wordGap10;    // word gap threshold in units x10 (50 = 5.0)
   // message sending
   uint8_t sendWpm;      // 5..50
-  uint8_t farn;         // letter / word gap scale in percent, 100..400
+  uint16_t farn;        // letter / word gap scale in percent, 100..400
   bool paddleAbort;     // touching the paddle stops a running message
   // texts
   char callsign[16];

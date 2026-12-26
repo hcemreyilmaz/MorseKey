@@ -211,6 +211,17 @@ static void testKeyerIambic() {
   // Tap of the opposite paddle during an element is remembered (mode B).
   // dit held, dah tapped during the first dit: dit, remembered dah, dit.
   CHECK_STR(keyerPattern(KeyMode::IambicB, 20, {{10, 400}}, {{20, 30}}, 1500), ".-.");
+  // Mode A paddle memory: dah held, dit tapped briefly during the first dah.
+  // dah 10-190, gap, remembered dit 250-310, gap, then dahs while dah is held.
+  CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{40, 60}}, {{10, 1000}}, 1500), "-.---");
+  // Same tap in mode B behaves the same way.
+  CHECK_STR(keyerPattern(KeyMode::IambicB, 20, {{40, 60}}, {{10, 1000}}, 1500), "-.---");
+  // Mode A: tap of the opposite paddle without a squeeze is remembered too.
+  // dah 10-100 only, dit tapped 120-140 while the dah is still being sent.
+  CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{120, 140}}, {{10, 100}}, 1500), "-.");
+  // Mode A: dah held, dit tapped, then BOTH released before the dah ends:
+  // the squeeze was fully released, so the remembered dit is dropped.
+  CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{40, 60}}, {{10, 100}}, 1500), "-");
   // Element timing is exact.
   std::string marks;
   keyerPattern(KeyMode::IambicB, 20, {{10, 260}}, {}, 800, &marks);

@@ -17,7 +17,7 @@ ESP32-C3 ile **mors maniple → Bluetooth klavye** köprüsü ve **telefondan te
 
 ## Hızlı başlangıç
 
-1. Web flasher sayfasını aç (Chrome/Edge): *GitHub Pages adresin*.
+1. Web flasher sayfasını aç (Chrome/Edge): <https://hcemreyilmaz.github.io/MorseKey/>
 2. ESP32-C3'ü USB ile tak, "Bağla ve yükle"ye bas.
 3. Telefonda WiFi `MorseKey-XXXX` (şifre `morsekey1`) → tarayıcıda `http://192.168.4.1`.
 4. Bilgisayarda Bluetooth ayarlarından **MorseKey** klavyesini eşleştir.
@@ -72,6 +72,18 @@ Arduino-ESP32 3.x ve NimBLE-Arduino 2.x ile **denenmedi**.
 Depo ayarlarında *Pages → Source: GitHub Actions* seç. `main`'e her push'ta firmware derlenir
 ve `https://<kullanıcı>.github.io/<depo>/` altında web flasher yayınlanır.
 
+## Donanım test durumu
+
+| Özellik | Durum |
+|---------|-------|
+| WiFi AP + web arayüzü | Donanımda çalıştı |
+| BLE klavye eşleşmesi | Donanımda çalıştı |
+| Klavye testi (düzen eşleşmesi) | Donanımda başarılı |
+| Elle mors girişi (manuel deneme) | Donanımda çalıştı |
+| Iambic paddle (A/B) | Henüz bağlanmadı |
+| Sidetone ses çıkışı | Henüz bağlanmadı |
+| Telsiz key çıkışı | Henüz bağlanmadı |
+
 ## Bilinen sınırlar
 
 * Zamanlama FreeRTOS görevinde (1 ms) yapılır; WiFi/BLE yoğunken birkaç ms sapma olabilir.
@@ -83,7 +95,7 @@ ve `https://<kullanıcı>.github.io/<depo>/` altında web flasher yayınlanır.
 
 MorseKey turns an ESP32-C3 into an iambic/straight paddle decoder that types over a BLE
 keyboard, with a WiFi access-point web UI for settings, live decoded text and an automatic
-morse sender that keys a radio through a GPIO. Flash it from the browser (web flasher on
-GitHub Pages), join the `MorseKey-XXXX` WiFi (password `morsekey1`), open `http://192.168.4.1`.
+morse sender that keys a radio through a GPIO. Flash it from the browser (web flasher at
+<https://hcemreyilmaz.github.io/MorseKey/>), join the `MorseKey-XXXX` WiFi (password `morsekey1`), open `http://192.168.4.1`.
 Choose the PC keyboard layout (US, Turkish Q, Turkish F) in the UI because a BLE keyboard
 cannot detect it. License: MIT.
