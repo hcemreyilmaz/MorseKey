@@ -1,48 +1,72 @@
 #include "hw.h"
 
 #include <Arduino.h>
+#include <driver/ledc.h>
 
 #include "config.h"
 
 namespace hw {
 
 namespace {
-const int LEDC_CH = 0;
-const int LEDC_RES = 10;  // 10 bit: lets the tone go down to ~100 Hz
-const int FULL = 1 << (LEDC_RES - 1);  // 50 % duty = loudest
+// Sidetone: two LEDC channels on one timer. Channel A drives GPIO7. Channel B
+// drives PIN_SIDETONE2 with the same pulse half a period later (bridge mode),
+// or stays low so that pin can serve as the piezo's ground (normal mode).
+// With a piezo between the two pins it then sees +3.3 V and -3.3 V pulses,
+// twice the swing of one pin (about +6 dB).
+const ledc_mode_t LS = LEDC_LOW_SPEED_MODE;
+const ledc_timer_t TMR = LEDC_TIMER_0;
+const ledc_channel_t CH_A = LEDC_CHANNEL_0, CH_B = LEDC_CHANNEL_1;
+const int LEDC_BITS = 10;                // lets the tone go down to ~100 Hz
+const int HALF = 1 << (LEDC_BITS - 1);   // half a period in counts
+const int MAX_DUTY = HALF - 1;           // ~50 % duty = loudest; B ends before the wrap
 
 bool g_activeHigh = true;
+bool g_bridge = false;
 uint16_t g_tone = 600;
 int g_maxDuty = 100;
 int g_amp = 0;       // current envelope value 0..g_maxDuty
 bool g_toneOn = false;
 bool g_ledcReady = false;
 
-#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
 void ledcStart(uint16_t f) {
-  if (!g_ledcReady) {
-    ledcAttach(PIN_SIDETONE, f, LEDC_RES);
-    g_ledcReady = true;
-  } else {
-    ledcChangeFrequency(PIN_SIDETONE, f, LEDC_RES);
+  if (g_ledcReady) {
+    ledc_set_freq(LS, TMR, f);
+    return;
   }
-}
-void ledcDuty(int d) { ledcWrite(PIN_SIDETONE, d); }
-#else
-void ledcStart(uint16_t f) {
-  ledcSetup(LEDC_CH, f, LEDC_RES);
-  if (!g_ledcReady) {
-    ledcAttachPin(PIN_SIDETONE, LEDC_CH);
-    g_ledcReady = true;
+  ledc_timer_config_t t = {};
+  t.speed_mode = LS;
+  t.duty_resolution = (ledc_timer_bit_t)LEDC_BITS;
+  t.timer_num = TMR;
+  t.freq_hz = f;
+  t.clk_cfg = LEDC_AUTO_CLK;
+  ledc_timer_config(&t);
+  const int pins[2] = {PIN_SIDETONE, PIN_SIDETONE2};
+  const ledc_channel_t chs[2] = {CH_A, CH_B};
+  for (int i = 0; i < 2; i++) {
+    ledc_channel_config_t c = {};
+    c.gpio_num = pins[i];
+    c.speed_mode = LS;
+    c.channel = chs[i];
+    c.intr_type = LEDC_INTR_DISABLE;
+    c.timer_sel = TMR;
+    c.duty = 0;
+    c.hpoint = 0;
+    ledc_channel_config(&c);
   }
+  g_ledcReady = true;
 }
-void ledcDuty(int d) { ledcWrite(LEDC_CH, d); }
-#endif
+
+void ledcDuty(int d) {
+  ledc_set_duty_with_hpoint(LS, CH_A, d, 0);
+  ledc_update_duty(LS, CH_A);
+  ledc_set_duty_with_hpoint(LS, CH_B, g_bridge ? d : 0, HALF);
+  ledc_update_duty(LS, CH_B);
+}
 
 void computeVolume(uint8_t vol) {
   // Roughly logarithmic feel: quadratic curve, never completely silent above 0.
   long v = vol;
-  g_maxDuty = (vol == 0) ? 0 : (int)(2 + (FULL - 2) * v * v / 10000L);
+  g_maxDuty = (vol == 0) ? 0 : (int)(2 + (MAX_DUTY - 2) * v * v / 10000L);
 }
 }  // namespace
 
@@ -61,6 +85,7 @@ void begin(const Settings& s) {
 
 void applySettings(const Settings& s) {
   g_activeHigh = s.keyActiveHigh;
+  g_bridge = s.audioBridge;
   g_tone = s.tone < 100 ? 100 : (s.tone > 3000 ? 3000 : s.tone);
   computeVolume(s.volume);
   ledcStart(g_tone);

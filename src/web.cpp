@@ -62,6 +62,7 @@ String settingsJson() {
   kv(j, "tone", s.tone);
   kv(j, "volume", s.volume);
   kv(j, "sidetone", s.sidetone);
+  kv(j, "audioBridge", s.audioBridge);
   kv(j, "paddleToRig", s.paddleToRig);
   kv(j, "keyActiveHigh", s.keyActiveHigh);
   kv(j, "typeToPc", s.typeToPc);
@@ -123,6 +124,7 @@ void handleSetSettings() {
   if (argInt("tone", 200, 1500, v)) n.tone = v;
   if (argInt("volume", 0, 100, v)) n.volume = v;
   if (argBool("sidetone", b)) n.sidetone = b;
+  if (argBool("audioBridge", b)) n.audioBridge = b;
   if (argBool("paddleToRig", b)) n.paddleToRig = b;
   if (argBool("keyActiveHigh", b)) n.keyActiveHigh = b;
   if (argBool("typeToPc", b)) n.typeToPc = b;

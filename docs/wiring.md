@@ -7,6 +7,7 @@
 | GPIO5 | **Telsiz key çıkışı** | transistör üzerinden (aşağıya bak) |
 | GPIO6 | Yedek (ikinci çıkış) | şimdilik kullanılmıyor |
 | GPIO7 | **Sidetone** (PWM) | RC filtre + kulaklık/hoparlör |
+| GPIO10 | Piezo ikinci ucu | normalde LOW (GND gibi); köprü sürüşte ters fazlı PWM |
 | GPIO8 | Yerleşik LED | tuşla birlikte yanar; PC bağlı değilken yanıp söner |
 | GPIO9 | BOOT düğmesi | çalışırken 5 sn basılı tut: WiFi adı/şifresi sıfırlanır |
 
@@ -39,6 +40,7 @@ Telsiz yakınında RF girişimi olursa kablolara ferrit ve key hattına 10 nF ek
 ## Sidetone
 
 Çıkış kare dalgadır (10 bit PWM, frekansı ayarlanabilir, yumuşak giriş/çıkışlı).
+GPIO10 piezonun ikinci ucu içindir (aşağıya bak).
 Tiz buzzer sesini azaltmak için iki kademeli RC alçak geçiren filtre kullan:
 
 ```
@@ -51,7 +53,12 @@ GPIO7 ──[ 1 kΩ ]──┬──[ 1 kΩ ]──┬──[ 10 µF ]── kul
 
 * Kulaklık için bu yeterli. Ses seviyesini arayüzden ayarla.
 * Küçük hoparlör için PAM8302 gibi bir amfi modülünün girişine bağla.
-* Piezo buzzer kullanma: rezonans frekansı yüksek ve tizdir.
+* Piezo (devresiz) kullanacaksan filtre gerekmez: piezoyu **GPIO7 ile GPIO10** arasına
+  (istersen GPIO7 tarafına 100 Ω ile) bağla. GPIO10 normalde LOW kalır, yani GND gibi davranır.
+  Arayüzde **Piezo köprü sürüş** açılırsa GPIO10 ters fazda sürülür; piezo iki kat gerilim
+  salınımı görür ve ses ~6 dB (yaklaşık iki kat) yükselir. Piezolar 2-4 kHz civarında
+  rezonansa girdiği için yüksek frekansta daha yüksek ses verir.
+* Kulaklık / RC filtre çıkışında köprü sürüşü kapalı tut (bir uç toprağa bağlı).
 * 500-700 Hz arası çoğu kişiye en rahat gelen aralıktır.
 
 ## Güç

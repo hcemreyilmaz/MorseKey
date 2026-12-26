@@ -29,6 +29,7 @@ void settingsDefaults(Settings& s) {
   s.tone = 600;
   s.volume = 40;
   s.sidetone = true;
+  s.audioBridge = false;
   s.paddleToRig = true;
   s.keyActiveHigh = true;
   s.typeToPc = true;
@@ -58,6 +59,7 @@ void settingsLoad(Settings& s) {
   s.tone = p.getUShort("tone", s.tone);
   s.volume = p.getUChar("vol", s.volume);
   s.sidetone = p.getBool("sidetone", s.sidetone);
+  s.audioBridge = p.getBool("abridge", s.audioBridge);
   s.paddleToRig = p.getBool("rig", s.paddleToRig);
   s.keyActiveHigh = p.getBool("keyhigh", s.keyActiveHigh);
   s.typeToPc = p.getBool("typepc", s.typeToPc);
@@ -94,6 +96,7 @@ void settingsSave(const Settings& s) {
   p.putUShort("tone", s.tone);
   p.putUChar("vol", s.volume);
   p.putBool("sidetone", s.sidetone);
+  p.putBool("abridge", s.audioBridge);
   p.putBool("rig", s.paddleToRig);
   p.putBool("keyhigh", s.keyActiveHigh);
   p.putBool("typepc", s.typeToPc);
