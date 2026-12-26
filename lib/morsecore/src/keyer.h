@@ -37,25 +37,24 @@ class Debounce {
 // mark or space instead of pushing every later element back: the rhythm does
 // not drift.
 //
-// What is sent next is decided at the end of each space:
-//   1. the opposite element, if its paddle is down or remembered,
-//   2. otherwise the same element again, if its paddle is down or remembered,
+// Both paddles are watched during the whole mark and the space after it; what
+// is sent next is decided when the space ends:
+//   1. the opposite element, if its paddle was down at any moment of the mark
+//      or the space (even if released since),
+//   2. otherwise the same element again, if its paddle is still down or was
+//      pressed anew,
 //   3. otherwise the keyer stops.
-//
-// Paddle memory, sampled during the mark and the space of each element:
-//   * A NEW press of either paddle is always remembered and sent, in both
-//     modes, even if the paddle is released again right away. "New" means
-//     the paddle was open for at least armMs since the element began, so a
-//     contact bounce or a paddle simply held over from before is not a press.
-//   * IambicA : a held opposite paddle counts only if it is still down when
-//               the mark ends (or at any time in the space). Releasing a
-//               squeeze while an element sounds stops after that element; a
-//               release that comes after the element has ended still gets the
-//               next one (Curtis mode A: paddles checked at element end).
-//   * IambicB : the opposite paddle is remembered whenever it is down, also
-//               when it was held from before. Releasing a squeeze therefore
-//               sends one more, opposite, element (Curtis mode B).
 // Holding one paddle repeats its element; holding both alternates.
+//
+// The same paddle is the exception to "down at any moment": a dit is usually
+// held a little longer than the dit itself, so only a NEW press counts, i.e.
+// the paddle was open for at least armMs since the element began. This also
+// keeps contact bounces from adding elements.
+//
+//   IambicA : just the rules above (as QMX Iambic A).
+//   IambicB : the same, plus: if both paddles were down together during an
+//             element and are released when it ends, one more (opposite)
+//             element follows the next one (as QMX Iambic B).
 //
 // Straight: the key follows either paddle directly (no timing is added).
 class Keyer {
@@ -92,6 +91,7 @@ class Keyer {
   bool armed_[2];      // paddle was open >= armMs since the element began
   bool closed_[2];     // paddle state at the previous tick
   uint32_t openAt_[2]; // when the paddle last opened
+  bool squeezed_;      // both paddles were down together since the element began
 };
 
 }  // namespace mk

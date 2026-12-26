@@ -54,12 +54,15 @@ Kapalıyken gönderilen mesajda Ç→C, Ğ→G, İ→I, Ö→O, Ş→S, Ü→U y
 
 ## Keyer davranışı
 
-* **Paddle hafızası (A ve B):** Bir eleman ya da ardındaki boşluk sırasında paddle'a yapılan
-  her yeni basış hatırlanır ve sıradaki eleman olarak gönderilir; hemen bırakılsa bile.
-* **A ile B farkı:** B'de karşı paddle elemanın herhangi bir anında basılıysa hatırlanır;
-  squeeze bırakılınca bir eleman daha (karşıt) gider. A'da karşı paddle ancak eleman biterken
-  hâlâ basılıysa sayılır: squeeze eleman çalarken bırakılırsa keyer o elemanla durur, eleman
-  bittikten sonra bırakılırsa sıradaki eleman da gider.
+* **Iambic A:** Eleman çalarken ve ardındaki boşluk boyunca iki paddle da sürekli izlenir; karar
+  boşluk bitince verilir. Karşı paddle bu sürede bir an bile basıldıysa (sonra bırakılsa da)
+  karşı eleman gider; yalnız aynı paddle basılı kaldıysa aynı eleman tekrar eder; hiçbiri
+  basılmadıysa keyer susar. İkisi de basılıysa dit/dah sırayla gider. QMX'in Iambic A'sı gibi.
+* **Iambic B:** A'nın aynısı; ek olarak eleman sırasında iki paddle birlikte basılıp (squeeze)
+  bırakıldıysa sonda bir karşıt eleman daha gider. QMX'in Iambic B'si gibi.
+* **Aynı paddle istisnası:** Tek dit verirken parmak genelde dit süresinden biraz uzun basılı
+  kalır; bu yüzden aynı paddle için ya boşluk sonunda hâlâ basılı olması ya da bırakılıp yeniden
+  basılması gerekir. Aksi halde her tek dit iki dit olurdu.
 * **Ritim:** Zamanlar ilk elemandan itibaren planlanır; WiFi/BLE keyer'ı birkaç ms geciktirse
   de sonraki elemanlar kaymaz.
 * **Debounce:** Kontak değişimi anında kabul edilir, sonraki 5 ms'deki sıçramalar yok sayılır.
