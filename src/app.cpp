@@ -140,7 +140,10 @@ void begin() {
 
   ble::begin(settings.bleName);
 
-  xTaskCreate(controlTask, "keyer", 4096, nullptr, 6, nullptr);
+  // The keyer runs every millisecond and needs only a few microseconds, so it
+  // can sit above the TCP/IP stack (18) and the web server: element timing
+  // then only yields to the WiFi driver and the BLE stack (21 and up).
+  xTaskCreate(controlTask, "keyer", 4096, nullptr, configMAX_PRIORITIES - 6, nullptr);
   xTaskCreate(typeTask, "typer", 4096, nullptr, 3, nullptr);
 }
 
