@@ -263,6 +263,14 @@ static void testKeyerIambic() {
   // dah. Mode A: release during the second dit.
   CHECK_STR(keyerPattern(B, 20, {{40, 400}}, {{10, 400}}, 2000), "-.-.");
   CHECK_STR(keyerPattern(A, 20, {{40, 640}}, {{10, 640}}, 2000), "-.-.");
+  // Mode A, released just after the third element (dah 370-550) ended, in the
+  // space: the dit paddle was still down when the dah ended, so C.
+  CHECK_STR(keyerPattern(A, 20, {{40, 570}}, {{10, 570}}, 2000), "-.-.");
+  // 23 WPM (unit 52): dah 0-156, dit 208-260, dah 312-468, space to 520.
+  // Released ~180 ms after hearing the third element start, in the space: C.
+  CHECK_STR(keyerPattern(A, 23, {{30, 492}}, {{0, 492}}, 2000), "-.-.");
+  // Released while the third element still sounds: K (that is mode A).
+  CHECK_STR(keyerPattern(A, 23, {{30, 440}}, {{0, 440}}, 2000), "-.-");
   // The same releases in the other mode give the other letters.
   CHECK_STR(keyerPattern(A, 20, {{40, 400}}, {{10, 400}}, 2000), "-.-");    // K
   CHECK_STR(keyerPattern(B, 20, {{40, 640}}, {{10, 640}}, 2000), "-.-.-");  // C + extra

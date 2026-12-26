@@ -56,9 +56,10 @@ Kapalıyken gönderilen mesajda Ç→C, Ğ→G, İ→I, Ö→O, Ş→S, Ü→U y
 
 * **Paddle hafızası (A ve B):** Bir eleman ya da ardındaki boşluk sırasında paddle'a yapılan
   her yeni basış hatırlanır ve sıradaki eleman olarak gönderilir; hemen bırakılsa bile.
-* **A ile B farkı:** B'de, eleman başlarken zaten basılı tutulan karşı paddle da hatırlanır;
-  squeeze bırakılınca bir eleman daha (karşıt) gider. A'da gitmez, keyer mevcut elemanla durur.
-  "C" harfi: A'da ikinci dit sırasında, B'de ikinci dah sırasında bırak.
+* **A ile B farkı:** B'de karşı paddle elemanın herhangi bir anında basılıysa hatırlanır;
+  squeeze bırakılınca bir eleman daha (karşıt) gider. A'da karşı paddle ancak eleman biterken
+  hâlâ basılıysa sayılır: squeeze eleman çalarken bırakılırsa keyer o elemanla durur, eleman
+  bittikten sonra bırakılırsa sıradaki eleman da gider.
 * **Ritim:** Zamanlar ilk elemandan itibaren planlanır; WiFi/BLE keyer'ı birkaç ms geciktirse
   de sonraki elemanlar kaymaz.
 * **Debounce:** Kontak değişimi anında kabul edilir, sonraki 5 ms'deki sıçramalar yok sayılır.
