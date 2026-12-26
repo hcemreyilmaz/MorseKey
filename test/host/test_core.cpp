@@ -219,9 +219,15 @@ static void testKeyerIambic() {
   // Mode A: tap of the opposite paddle without a squeeze is remembered too.
   // dah 10-100 only, dit tapped 120-140 while the dah is still being sent.
   CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{120, 140}}, {{10, 100}}, 1500), "-.");
-  // Mode A: dah held, dit tapped, then BOTH released before the dah ends:
-  // the squeeze was fully released, so the remembered dit is dropped.
-  CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{40, 60}}, {{10, 100}}, 1500), "-");
+  // Mode A: letter N - dah pressed, dit tapped, then both released before the
+  // dah ends. The tap was a new press, so the dit is still sent.
+  CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{40, 60}}, {{10, 100}}, 1500), "-.");
+  // Mode A: dit held from the previous dit into the next dah and released
+  // there (letter Q) adds no extra dit. 23 WPM: unit 52.
+  CHECK_STR(keyerPattern(KeyMode::IambicA, 23, {{300, 530}}, {{0, 600}}, 1500), "--.-");
+  // Mode A: a dit held through the end of a dit and released in the gap is
+  // not a new press, so no extra dit.
+  CHECK_STR(keyerPattern(KeyMode::IambicA, 20, {{10, 100}}, {}, 800), ".");
   // Element timing is exact.
   std::string marks;
   keyerPattern(KeyMode::IambicB, 20, {{10, 260}}, {}, 800, &marks);
