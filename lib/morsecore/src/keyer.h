@@ -30,9 +30,13 @@ class Debounce {
 // Call tick() regularly (every millisecond is plenty) with the debounced
 // paddle states (true = contact closed). keyDown() is the resulting key line.
 //
-//  IambicA : no memory. Releasing both paddles stops after the current element.
-//  IambicB : remembers the opposite paddle; releasing a squeeze sends one more
-//            (opposite) element, like Curtis mode B.
+//  Both iambic modes remember a press of the opposite paddle made while an
+//  element (or the gap after it) is being sent, and send it next, even if the
+//  paddle was only tapped (paddle memory).
+//  IambicA : after a squeeze, releasing BOTH paddles drops the remembered
+//            element, so keying stops after the current element.
+//  IambicB : the remembered element is always sent; releasing a squeeze sends
+//            one more (opposite) element, like Curtis mode B.
 //  Straight: key follows either paddle directly (no timing is added).
 class Keyer {
  public:
@@ -52,6 +56,7 @@ class Keyer {
 
   void startElement(uint8_t e, uint32_t now);
   bool wants(uint8_t e, const bool live[2]) const;
+  void trackSqueeze(const bool live[2]);
 
   uint16_t ditMs_;
   KeyMode mode_;
@@ -63,6 +68,7 @@ class Keyer {
   uint32_t len_;
   bool latchElem_[2];
   bool latchGap_[2];
+  bool squeezed_;  // both paddles were down at some point since the element began
 };
 
 }  // namespace mk
