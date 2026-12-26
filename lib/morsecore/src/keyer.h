@@ -33,10 +33,11 @@ class Debounce {
 //  Both iambic modes remember a press of the opposite paddle made while an
 //  element (or the gap after it) is being sent, and send it next, even if the
 //  paddle was only tapped (paddle memory).
-//  IambicA : after a squeeze, releasing BOTH paddles drops the remembered
-//            element, so keying stops after the current element.
-//  IambicB : the remembered element is always sent; releasing a squeeze sends
-//            one more (opposite) element, like Curtis mode B.
+//  IambicA : only a NEW press is remembered. A paddle that was already held
+//            when the element began and is released during it adds nothing,
+//            so releasing a squeeze stops after the current element.
+//  IambicB : any paddle that is down during the element is remembered, so
+//            releasing a squeeze sends one more (opposite) element (Curtis B).
 //  Straight: key follows either paddle directly (no timing is added).
 class Keyer {
  public:
@@ -54,9 +55,10 @@ class Keyer {
   enum class Phase : uint8_t { Idle, Element, Gap };
   enum : uint8_t { DIT = 0, DAH = 1 };
 
-  void startElement(uint8_t e, uint32_t now);
+  void startElement(uint8_t e, uint32_t now, const bool live[2]);
   bool wants(uint8_t e, const bool live[2]) const;
-  void trackSqueeze(const bool live[2]);
+  void rearm(const bool live[2]);
+  bool pressed(uint8_t e, const bool live[2]);
 
   uint16_t ditMs_;
   KeyMode mode_;
@@ -68,7 +70,7 @@ class Keyer {
   uint32_t len_;
   bool latchElem_[2];
   bool latchGap_[2];
-  bool squeezed_;  // both paddles were down at some point since the element began
+  bool armed_[2];  // paddle was up at some point since the element / gap began
 };
 
 }  // namespace mk
