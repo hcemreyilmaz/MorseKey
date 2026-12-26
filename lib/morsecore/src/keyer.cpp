@@ -73,8 +73,10 @@ void Keyer::remember(const bool p[2]) {
     if (armed_[e]) {
       mem_[e] = true;  // a new press: always sent
       armed_[e] = false;
-    } else if (mode_ == KeyMode::IambicB && e != last_) {
-      mem_[e] = true;  // mode B: a held opposite paddle (squeeze) counts too
+    } else if (e != last_ && (mode_ == KeyMode::IambicB || phase_ == Phase::Space)) {
+      // A held opposite paddle (squeeze) counts too: in mode B at any time,
+      // in mode A only once the mark is over (still down when it ended).
+      mem_[e] = true;
     }
   }
 }
@@ -98,12 +100,12 @@ void Keyer::tick(uint32_t now, bool dit, bool dah) {
   }
 
   track(p, now);
-  remember(p);
 
   if (phase_ == Phase::Mark && (int32_t)(now - markEnd_) >= 0) {
     phase_ = Phase::Space;
     down_ = false;
   }
+  remember(p);
 
   if (phase_ == Phase::Space && (int32_t)(now - spaceEnd_) >= 0) {
     // Keep the rhythm when this tick is a little late; after a long stall

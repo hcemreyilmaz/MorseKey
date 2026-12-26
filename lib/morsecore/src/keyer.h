@@ -47,9 +47,11 @@ class Debounce {
 //     modes, even if the paddle is released again right away. "New" means
 //     the paddle was open for at least armMs since the element began, so a
 //     contact bounce or a paddle simply held over from before is not a press.
-//   * IambicA : nothing else. A paddle that was already held when the element
-//               began and is released during it adds nothing, so releasing a
-//               squeeze stops after the current element (Curtis mode A).
+//   * IambicA : a held opposite paddle counts only if it is still down when
+//               the mark ends (or at any time in the space). Releasing a
+//               squeeze while an element sounds stops after that element; a
+//               release that comes after the element has ended still gets the
+//               next one (Curtis mode A: paddles checked at element end).
 //   * IambicB : the opposite paddle is remembered whenever it is down, also
 //               when it was held from before. Releasing a squeeze therefore
 //               sends one more, opposite, element (Curtis mode B).
